@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FraudGuard - Credit Card Fraud Detection</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/axios/dist/axios.min.js"></script>
+    <style>
+        .gradient-bg { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); }
+        .card { background: white; border-radius: 0.5rem; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1); }
+        .btn-primary { background: #3b82f6; color: white; padding: 0.5rem 1rem; border-radius: 0.5rem; }
+        .btn-primary:hover { background: #2563eb; }
+        .status-safe { background: #dcfce7; color: #166534; border: 1px solid #bbf7d0; }
+        .status-suspicious { background: #fef3c7; color: #92400e; border: 1px solid #fde68a; }
+        .status-danger { background: #fee2e2; color: #991b1b; border: 1px solid #fecaca; }
+    </style>
+</head>
+<body class="bg-gray-50">
+    <!-- Header -->
+    <header class="gradient-bg text-white shadow-lg">
+        <div class="container mx-auto px-4 py-6">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center space-x-3">
+                    <div class="text-2xl">🛡️</div>
+                    <div>
+                        <h1 class="text-2xl font-bold">FraudGuard</h1>
+                        <p class="text-blue-100 text-sm">AI-Powered Credit Card Fraud Detection</p>
+                    </div>
+                </div>
+                <div class="flex items-center space-x-6">
+                    <div class="flex items-center space-x-2 text-blue-100">
+                        <span>⚡</span>
+                        <span class="text-sm">Real-time Detection</span>
+                    </div>
+                    <div class="flex items-center space-x-2 text-blue-100">
+                        <span>📊</span>
+                        <span class="text-sm">Advanced Analytics</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="container mx-auto px-4 py-8">
+        <!-- Navigation Tabs -->
+        <div class="mb-8">
+            <div class="border-b border-gray-200">
+                <nav class="-mb-px flex space-x-8">
+                    <button id="detect-tab" class="py-2 px-1 border-b-2 font-medium text-sm border-blue-500 text-blue-600">
+                        Fraud Detection
+                    </button>
+                    <button id="stats-tab" class="py-2 px-1 border-b-2 font-medium text-sm border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300">
+                        Model Statistics
+                    </button>
+                </nav>
+            </div>
+        </div>
+
+        <!-- Fraud Detection Tab -->
+        <div id="detect-content" class="space-y-8">
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                <!-- Transaction Form -->
+                <div class="card p-6">
+                    <div class="flex items-center space-x-2 mb-6">
+                        <span class="text-2xl">💳</span>
+                        <h2 class="text-xl font-semibold text-gray-800">Transaction Details</h2>
+                    </div>
+
+                    <form id="transaction-form" class="space-y-6">
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">
+                                    ⏰ Time (seconds)
+                                </label>
+                                <input type="number" id="time" step="0.01" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="Enter transaction time">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">
+                                    💰 Amount ($)
+                                </label>
+                                <input type="number" id="amount" step="0.01" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="Enter transaction amount">
+                            </div>
+                        </div>
+
+                        <div class="bg-gray-50 p-4 rounded-lg">
+                            <div class="flex items-center space-x-2 mb-3">
+                                <span>⚠️</span>
+                                <span class="text-sm font-medium text-gray-700">PCA Features (V1-V28)</span>
+                            </div>
+                            <p class="text-sm text-gray-600 mb-3">
+                                These features are automatically generated. Click "Generate Random Transaction" to populate them.
+                            </p>
+                            <div class="grid grid-cols-4 md:grid-cols-8 gap-2" id="features-container">
+                                <!-- Features will be generated here -->
+                            </div>
+                        </div>
+
+                        <div class="flex flex-col sm:flex-row gap-3">
+                            <button type="button" id="generate-random" class="bg-gray-200 hover:bg-gray-300 text-gray-800 font-medium py-2 px-4 rounded-lg transition-colors duration-200 flex-1">
+                                Generate Random Transaction
+                            </button>
+                            <button type="submit" id="detect-fraud" class="btn-primary flex-1 flex items-center justify-center space-x-2">
+                                <span>🔍</span>
+                                <span>Detect Fraud</span>
+                            </button>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- Prediction Result -->
+                <div class="card p-6">
+                    <div class="flex items-center space-x-2 mb-6">
+                        <span class="text-2xl">🛡️</span>
+                        <h2 class="text-xl font-semibold text-gray-800">Fraud Analysis Result</h2>
+                    </div>
+
+                    <div id="prediction-result" class="text-center text-gray-500">
+                        <div class="text-6xl mb-4">🛡️</div>
+                        <p class="text-lg">Submit a transaction to see fraud analysis</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Model Statistics Tab -->
+        <div id="stats-content" class="hidden space-y-6">
+            <div class="card p-6">
+                <div class="flex items-center space-x-2 mb-4">
+                    <span class="text-2xl">🧠</span>
+                    <h2 class="text-xl font-semibold text-gray-800">Model Performance</h2>
+                </div>
+                <p class="text-gray-600 mb-6">
+                    Real-time performance metrics and feature importance analysis for the fraud detection model.
+                </p>
+                
+                <div id="model-stats" class="text-center">
+                    <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto"></div>
+                    <p class="mt-2 text-gray-600">Loading model statistics...</p>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-gray-800 text-white py-8 mt-16">
+        <div class="container mx-auto px-4">
+            <div class="text-center text-gray-400 text-sm">
+                <p>&copy; 2024 FraudGuard. Built with modern web technologies.</p>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        // API Configuration
+        const API_BASE_URL = 'http://127.0.0.1:8000';
+        
+        // Generate feature inputs
+        function generateFeatureInputs() {
+            const container = document.getElementById('features-container');
+            container.innerHTML = '';
+            
+            for (let i = 1; i <= 28; i++) {
+                const div = document.createElement('div');
+                div.className = 'text-center';
+                div.innerHTML = `
+                    <label class="block text-xs text-gray-500 mb-1">V${i}</label>
+                    <input type="number" id="v${i}" step="0.01" class="w-full px-2 py-1 text-xs border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-blue-500" placeholder="0">
+                `;
+                container.appendChild(div);
+            }
+        }
+
+        // Generate random transaction
+        function generateRandomTransaction() {
+            document.getElementById('time').value = Math.random() * 172800;
+            document.getElementById('amount').value = (Math.random() * 1000).toFixed(2);
+            
+            for (let i = 1; i <= 28; i++) {
+                document.getElementById(`v${i}`).value = ((Math.random() - 0.5) * 4).toFixed(3);
+            }
+        }
+
+        // Get risk level styling
+        function getRiskStyling(riskLevel) {
+            switch (riskLevel) {
+                case 'Safe': return 'status-safe';
+                case 'Suspicious': return 'status-suspicious';
+                case 'High Risk': return 'status-danger';
+                default: return 'bg-gray-100 text-gray-800 border-gray-200';
+            }
+        }
+
+        // Get risk icon
+        function getRiskIcon(riskLevel) {
+            switch (riskLevel) {
+                case 'Safe': return '✅';
+                case 'Suspicious': return '⚠️';
+                case 'High Risk': return '🚨';
+                default: return '🛡️';
+            }
+        }
+
+        // Display prediction result
+        function displayPredictionResult(result) {
+            const container = document.getElementById('prediction-result');
+            const riskStyling = getRiskStyling(result.risk_level);
+            const riskIcon = getRiskIcon(result.risk_level);
+            
+            container.innerHTML = `
+                <div class="p-4 rounded-lg border-2 ${riskStyling}">
+                    <div class="flex items-center justify-between mb-3">
+                        <div class="flex items-center space-x-3">
+                            <span class="text-3xl">${riskIcon}</span>
+                            <div>
+                                <h3 class="text-lg font-semibold">Risk Level: ${result.risk_level}</h3>
+                                <p class="text-sm opacity-75">
+                                    ${result.prediction === 1 ? 'Fraudulent Transaction Detected' : 'Legitimate Transaction'}
+                                </p>
+                            </div>
+                        </div>
+                        <div class="text-right">
+                            <div class="text-2xl font-bold">
+                                ${(result.probability * 100).toFixed(1)}%
+                            </div>
+                            <div class="text-sm opacity-75">Fraud Probability</div>
+                        </div>
+                    </div>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
+                        <div class="bg-gray-50 p-4 rounded-lg">
+                            <div class="flex items-center space-x-2 mb-2">
+                                <span>📊</span>
+                                <span class="font-medium text-gray-700">Confidence Level</span>
+                            </div>
+                            <div class="text-2xl font-bold text-blue-600">${result.confidence}</div>
+                            <div class="text-sm text-gray-600">Model confidence in this prediction</div>
+                        </div>
+                        
+                        <div class="bg-gray-50 p-4 rounded-lg">
+                            <div class="flex items-center space-x-2 mb-2">
+                                <span>🎯</span>
+                                <span class="font-medium text-gray-700">Prediction</span>
+                            </div>
+                            <div class="text-2xl font-bold ${result.prediction === 1 ? 'text-red-600' : 'text-green-600'}">
+                                ${result.prediction === 1 ? 'FRAUD' : 'LEGITIMATE'}
+                            </div>
+                            <div class="text-sm text-gray-600">Binary classification result</div>
+                        </div>
+                    </div>
+                    
+                    <div class="mt-4">
+                        <div class="flex justify-between text-sm text-gray-600 mb-2">
+                            <span>Fraud Probability</span>
+                            <span>${(result.probability * 100).toFixed(1)}%</span>
+                        </div>
+                        <div class="w-full bg-gray-200 rounded-full h-3">
+                            <div class="h-3 rounded-full transition-all duration-500 ${
+                                result.probability < 0.3 ? 'bg-green-500' : 
+                                result.probability < 0.7 ? 'bg-yellow-500' : 'bg-red-500'
+                            }" style="width: ${result.probability * 100}%"></div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // Load model statistics
+        async function loadModelStats() {
+            try {
+                const response = await axios.get(`${API_BASE_URL}/stats`);
+                const stats = response.data;
+                
+                const container = document.getElementById('model-stats');
+                container.innerHTML = `
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+                        <div class="card p-4">
+                            <div class="flex items-center space-x-3">
+                                <div class="p-2 bg-green-100 rounded-lg">
+                                    <span class="text-green-600">🎯</span>
+                                </div>
+                                <div>
+                                    <p class="text-sm text-gray-600">Accuracy</p>
+                                    <p class="text-2xl font-bold text-green-600">${(stats.model_performance.accuracy * 100).toFixed(1)}%</p>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="card p-4">
+                            <div class="flex items-center space-x-3">
+                                <div class="p-2 bg-blue-100 rounded-lg">
+                                    <span class="text-blue-600">📊</span>
+                                </div>
+                                <div>
+                                    <p class="text-sm text-gray-600">Precision</p>
+                                    <p class="text-2xl font-bold text-blue-600">${(stats.model_performance.precision * 100).toFixed(1)}%</p>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="card p-4">
+                            <div class="flex items-center space-x-3">
+                                <div class="p-2 bg-yellow-100 rounded-lg">
+                                    <span class="text-yellow-600">⚡</span>
+                                </div>
+                                <div>
+                                    <p class="text-sm text-gray-600">Recall</p>
+                                    <p class="text-2xl font-bold text-yellow-600">${(stats.model_performance.recall * 100).toFixed(1)}%</p>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="card p-4">
+                            <div class="flex items-center space-x-3">
+                                <div class="p-2 bg-red-100 rounded-lg">
+                                    <span class="text-red-600">📈</span>
+                                </div>
+                                <div>
+                                    <p class="text-sm text-gray-600">F1-Score</p>
+                                    <p class="text-2xl font-bold text-red-600">${(stats.model_performance.f1_score * 100).toFixed(1)}%</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="card p-6">
+                        <h3 class="text-lg font-semibold text-gray-800 mb-4">Top 10 Most Important Features</h3>
+                        <div class="space-y-3">
+                            ${stats.top_features.map((feature, index) => `
+                                <div class="flex items-center space-x-4">
+                                    <div class="w-8 h-8 bg-blue-100 text-blue-600 rounded-full flex items-center justify-center text-sm font-medium">
+                                        ${index + 1}
+                                    </div>
+                                    <div class="flex-1">
+                                        <div class="flex justify-between items-center mb-1">
+                                            <span class="font-medium text-gray-700">${feature.feature}</span>
+                                            <span class="text-sm text-gray-600">${(feature.importance * 100).toFixed(2)}%</span>
+                                        </div>
+                                        <div class="w-full bg-gray-200 rounded-full h-2">
+                                            <div class="bg-blue-600 h-2 rounded-full transition-all duration-500" style="width: ${feature.importance * 100}%"></div>
+                                        </div>
+                                    </div>
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+                `;
+            } catch (error) {
+                document.getElementById('model-stats').innerHTML = `
+                    <div class="text-center text-red-600">
+                        <p class="text-lg font-medium">Failed to load model statistics</p>
+                        <p class="text-sm">${error.message}</p>
+                    </div>
+                `;
+            }
+        }
+
+        // Event Listeners
+        document.getElementById('generate-random').addEventListener('click', generateRandomTransaction);
+        
+        document.getElementById('detect-fraud').addEventListener('click', async (e) => {
+            e.preventDefault();
+            
+            const button = document.getElementById('detect-fraud');
+            const originalText = button.innerHTML;
+            button.innerHTML = '<span class="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></span> Analyzing...';
+            button.disabled = true;
+            
+            try {
+                const transactionData = {
+                    Time: parseFloat(document.getElementById('time').value) || 0,
+                    Amount: parseFloat(document.getElementById('amount').value) || 0
+                };
+                
+                for (let i = 1; i <= 28; i++) {
+                    transactionData[`V${i}`] = parseFloat(document.getElementById(`v${i}`).value) || 0;
+                }
+                
+                const response = await axios.post(`${API_BASE_URL}/predict`, transactionData);
+                displayPredictionResult(response.data);
+            } catch (error) {
+                document.getElementById('prediction-result').innerHTML = `
+                    <div class="text-center text-red-600">
+                        <p class="text-lg font-medium">Error analyzing transaction</p>
+                        <p class="text-sm">${error.message}</p>
+                    </div>
+                `;
+            } finally {
+                button.innerHTML = originalText;
+                button.disabled = false;
+            }
+        });
+
+        // Tab switching
+        document.getElementById('detect-tab').addEventListener('click', () => {
+            document.getElementById('detect-content').classList.remove('hidden');
+            document.getElementById('stats-content').classList.add('hidden');
+            document.getElementById('detect-tab').classList.add('border-blue-500', 'text-blue-600');
+            document.getElementById('detect-tab').classList.remove('border-transparent', 'text-gray-500');
+            document.getElementById('stats-tab').classList.remove('border-blue-500', 'text-blue-600');
+            document.getElementById('stats-tab').classList.add('border-transparent', 'text-gray-500');
+        });
+
+        document.getElementById('stats-tab').addEventListener('click', () => {
+            document.getElementById('detect-content').classList.add('hidden');
+            document.getElementById('stats-content').classList.remove('hidden');
+            document.getElementById('stats-tab').classList.add('border-blue-500', 'text-blue-600');
+            document.getElementById('stats-tab').classList.remove('border-transparent', 'text-gray-500');
+            document.getElementById('detect-tab').classList.remove('border-blue-500', 'text-blue-600');
+            document.getElementById('detect-tab').classList.add('border-transparent', 'text-gray-500');
+            loadModelStats();
+        });
+
+        // Initialize
+        generateFeatureInputs();
+        generateRandomTransaction();
+    </script>
+</body>
+</html>
+
